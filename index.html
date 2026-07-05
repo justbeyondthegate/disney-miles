@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Disney Miles</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
+
+    :root{
+      --ink-deep:#132422;
+      --ink-deep-2:#0a1513;
+      --ink:#fbf6ea;
+      --muted: rgba(251,246,234,.72);
+      --muted2: rgba(251,246,234,.52);
+      --card: rgba(244,234,208,.07);
+      --stroke: rgba(244,234,208,.16);
+      --shadow: 0 20px 60px rgba(0,0,0,.55);
+      --radius: 28px;
+      --brass:#c9a227;
+      --parchment:#f4ead0;
+      --font-display: 'Bungee', ui-sans-serif, system-ui;
+      --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+      /* Park theme accents (updated dynamically by setTheme()) */
+      --a:#38bdf8;
+      --b:#a78bfa;
+      --c:#f472b6;
+      --d:#facc15;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: var(--font-body);
+      color: var(--ink);
+      min-height:100vh;
+      background:
+        radial-gradient(900px 600px at 8% 0%, rgba(201,162,39,.12) 0%, rgba(201,162,39,0) 60%),
+        radial-gradient(1000px 800px at 95% 100%, rgba(63,110,113,.18) 0%, rgba(63,110,113,0) 60%),
+        linear-gradient(180deg, var(--ink-deep) 0%, var(--ink-deep-2) 100%);
+    }
+
+    .wrap{ max-width: 1100px; margin: 0 auto; padding: 22px 16px 50px; }
+
+    header{ display:flex; gap:16px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; }
+    h1{
+      margin:0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(30px, 5.4vw, 46px);
+      letter-spacing:-.01em;
+      background: linear-gradient(135deg, var(--a), var(--brass), var(--b));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sub{ margin:10px 0 0; color: var(--muted); max-width: 720px; line-height:1.45; }
+
+    /* --- Ticket-stub goal card (signature element) --- */
+    .ticketGoal{
+      position: relative;
+      display:flex;
+      align-items:stretch;
+      flex: 1 1 300px;
+      max-width: 340px;
+      background: linear-gradient(180deg, rgba(19,36,34,.94), rgba(10,21,19,.94));
+      border: 1px solid rgba(201,162,39,.4);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: visible;
+    }
+    .ticketMain{ flex:1; min-width:0; padding: 14px 16px; }
+    .ticketEyebrow{
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing:.12em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+    .ticketStub{
+      width: 82px;
+      flex-shrink: 0;
+      display:flex;
+      flex-direction: column;
+      align-items:center;
+      justify-content:center;
+      gap: 6px;
+      padding: 10px 6px;
+      position: relative;
+      border-left: 2px dashed rgba(201,162,39,.5);
+    }
+    .ticketStub::before, .ticketStub::after{
+      content:"";
+      position:absolute;
+      left:-9px;
+      width:18px; height:18px;
+      border-radius:50%;
+      background: var(--ink-deep-2);
+      border: 1px solid rgba(201,162,39,.3);
+    }
+    .ticketStub::before{ top:-9px; }
+    .ticketStub::after{ bottom:-9px; }
+    .stubIcon{ font-size:22px; line-height:1; }
+    .stubNumber{
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing:.04em;
+      color: var(--brass);
+      white-space: nowrap;
+    }
+
+    .grid{ display:grid; grid-template-columns: 1fr; gap: 16px; margin-top: 22px; }
+    @media (min-width: 980px){ .grid{ grid-template-columns: 380px 1fr; gap: 20px; } }
+
+    .card{
+      background: var(--card);
+      border:1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 18px;
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(600px 300px at 15% 0%, rgba(201,162,39,.08) 0%, rgba(201,162,39,0) 60%),
+        radial-gradient(600px 300px at 85% 100%, rgba(63,110,113,.12) 0%, rgba(63,110,113,0) 60%);
+      pointer-events:none;
+      opacity:.9;
+    }
+    .card > *{ position: relative; }
+
+    .card h2{
+      margin:0;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    label{ display:block; font-size: 12px; color: var(--muted2); margin-top: 14px; }
+
+    select{
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.35);
+      color: #fff;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .pill{
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.35);
+    }
+    .pill .k{ font-size:12px; color: var(--muted2); }
+    .pill .v{ margin-top:4px; font-weight: 700; }
+
+    .btnrow{ display:flex; gap:10px; margin-top: 14px; }
+
+    button{
+      appearance:none;
+      border: none;
+      cursor:pointer;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 14px;
+      flex: 1;
+    }
+
+    .btn-primary{
+      /* Fixed brass gradient rather than the per-park --a/--b colors: some
+         parks' accent colors (e.g. DHS's film-noir red, MK's amethyst) drop
+         dark button text below WCAG AA contrast. A constant brass gradient
+         keeps text readable (~7.7-11.4:1) no matter which park is selected;
+         the wheel and headline still carry the per-park color identity. */
+      background: linear-gradient(135deg, var(--brass), #e8c869);
+      color:#0a1513;
+      box-shadow: 0 18px 40px rgba(0,0,0,.6);
+    }
+
+    .btn-secondary{
+      background: rgba(0,0,0,.35);
+      border:1px solid var(--stroke);
+      color:#fff;
+    }
+
+    button:disabled{ opacity: .45; cursor:not-allowed; box-shadow:none; }
+
+    /* Visible keyboard focus across all interactive controls */
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible{
+      outline: 3px solid var(--brass);
+      outline-offset: 2px;
+      border-radius: 12px;
+    }
+
+    .hint{ margin-top: 10px; font-size: 12px; color: var(--muted2); line-height:1.35; }
+
+    .route{ margin-top: 14px; }
+    .routeTop{ display:flex; justify-content:space-between; align-items:center; }
+    .routeTop .k{ font-size: 12px; color: var(--muted2); font-family: var(--font-mono); }
+
+    .routeList{ list-style:none; margin: 12px 0 0; padding:0; display:grid; gap: 10px; }
+    .routeItem{ background: rgba(0,0,0,.35); border:1px solid var(--stroke); border-radius: 18px; padding: 12px 14px; }
+    .routeItem .k{ font-size: 12px; color: var(--muted2); font-family: var(--font-mono); }
+    .routeItem .v{ margin-top: 4px; font-weight: 700; }
+    .routeItem .m{ margin-top: 4px; color: var(--brass); font-weight: 700; font-size: 13px; font-family: var(--font-mono); }
+
+    .totalBox{ margin-top: 12px; padding: 12px 14px; border-radius: 18px; border:1px solid var(--stroke); background: linear-gradient(135deg, rgba(0,0,0,.5), rgba(0,0,0,.35)); }
+    .totalBox .k{ font-size: 12px; color: var(--muted2); font-family: var(--font-mono); }
+    .totalBox .v{ font-size: 26px; font-weight: 700; margin-top: 4px; font-family: var(--font-mono); }
+
+    /* Wheel */
+    .wheelWrap{ max-width: 560px; margin: 0 auto; }
+    .pointer{
+      width:0; height:0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 22px solid var(--brass);
+      filter: drop-shadow(0 12px 12px rgba(0,0,0,.6));
+      margin: 0 auto 10px;
+    }
+
+    .wheelFrame{
+      position: relative;
+      width:100%;
+      aspect-ratio: 1/1;
+      overflow:hidden;
+      border-radius: 28px;
+      border: 3px solid var(--brass);
+      box-shadow: inset 0 0 0 6px rgba(201,162,39,.16), 0 0 0 1px rgba(0,0,0,.4);
+      background: rgba(0,0,0,.35);
+    }
+
+    .wheel{ position:absolute; inset:0; transform: rotate(0deg); transition: transform 2600ms cubic-bezier(.18,.76,.18,1); }
+
+    footer{ margin-top: 18px; font-size: 12px; color: var(--muted2); text-align:center; }
+
+    /* Footstep goal-progress trail (replaces a plain progress bar) */
+    .goalRow{ display:flex; align-items:baseline; gap:6px; margin-top: 4px; }
+    .goalRow input[type="number"]{
+      width: 90px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--stroke);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 2px 0;
+      outline: none;
+    }
+    .goalRow input[type="number"]:focus-visible{ border-bottom-color: var(--brass); outline: none; }
+    .goalUnit{ font-size: 13px; color: var(--muted2); font-weight: 700; font-family: var(--font-mono); }
+    .goalProgress{ margin-top: 6px; font-size: 12px; color: var(--muted); font-weight: 700; font-family: var(--font-mono); }
+    .footTrail{ margin-top: 8px; display:flex; gap:2px; overflow:hidden; }
+    .footStep{
+      font-size: 15px;
+      line-height:1;
+      opacity: .28;
+      filter: grayscale(1);
+      transition: opacity .3s ease, filter .3s ease;
+    }
+    .footStep.filled{ opacity: 1; filter:none; }
+
+    /* Route action buttons (undo / copy) */
+    .routeActions{ display:flex; gap:10px; margin-top: 12px; }
+    .routeActions button{ font-size:13px; padding:10px 12px; }
+
+    #copyFallbackWrap textarea{
+      width:100%; border-radius:12px; background: rgba(0,0,0,.35);
+      color:#fff; border:1px solid var(--stroke); padding:8px; font-size:12px;
+      font-family: var(--font-mono);
+      resize: vertical;
+    }
+    #copyFeedback{ margin-top:8px; font-size:12px; color: var(--muted); }
+
+    #repeatsPrompt{ text-align:center; }
+    #repeatsPrompt button{ width:100%; }
+
+    .srOnly{
+      position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+      overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+    }
+
+    /* Respect reduced-motion preference: skip the long spin animation and
+       the footstep fade instead of forcing full motion on everyone. */
+    @media (prefers-reduced-motion: reduce){
+      .wheel{ transition: none !important; }
+      .footStep{ transition: none !important; }
+      .goalBarInner{ transition: none !important; }
+    }
+
+    @media (max-width: 480px){
+      .ticketGoal{ max-width: 100%; width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Disney Miles</h1>
+        <p class="sub">Pick a park, spin the wheel for your next attraction, then walk the miles to get there — with <b>no repeats</b> until you've hit every attraction in the park.</p>
+      </div>
+
+      <div class="ticketGoal">
+        <div class="ticketMain">
+          <div class="ticketEyebrow">E-Ticket · Today's Walk</div>
+          <div class="goalRow">
+            <input type="number" id="goalTarget" min="0" step="0.25" value="3" aria-label="Goal in miles" />
+            <span class="goalUnit">mi</span>
+          </div>
+          <div class="footTrail" id="footTrail" aria-hidden="true"></div>
+          <div class="goalProgress" id="goalProgress">0.00 / 3.00 mi</div>
+        </div>
+        <div class="ticketStub">
+          <div class="stubIcon" id="stubIcon">🏰</div>
+          <div class="stubNumber" id="stubNumber">MK-000</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Choose your park</h2>
+
+          <label for="resortSelect">Resort</label>
+          <select id="resortSelect"></select>
+
+          <label for="parkSelect">Park</label>
+          <select id="parkSelect"></select>
+
+          <div class="pill">
+            <div class="k">Entrance reference</div>
+            <div class="v" id="gateLabel"></div>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn-secondary" id="resetBtn">Start over</button>
+            <button class="btn-primary" id="addSpinBtn" disabled>Spin to next stop</button>
+          </div>
+
+          <div class="hint">
+            Distances are playful estimates for fitness fun. Attraction list includes rides, shows & walkthroughs (no meet-and-greets). No repeats per session — until you've spun every attraction, at which point you can opt in to repeats.
+          </div>
+        </div>
+
+        <div class="card route">
+          <div class="routeTop">
+            <h2>Your route</h2>
+            <div class="k"><span id="stopCount">0</span> stop(s)</div>
+          </div>
+
+          <div id="routeEmpty" style="margin-top:12px; color: var(--muted);">Spin to generate your first attraction and distance.</div>
+          <ul class="routeList" id="routeList" style="display:none;"></ul>
+
+          <div class="totalBox" id="totalBox" style="display:none;">
+            <div class="k">Total</div>
+            <div class="v" id="totalMiles">0.00 mi</div>
+          </div>
+
+          <div class="routeActions" id="routeActions" style="display:none;">
+            <button class="btn-secondary" id="undoBtn">Undo last stop</button>
+            <button class="btn-secondary" id="copyBtn">Copy route</button>
+          </div>
+
+          <div id="copyFallbackWrap" style="display:none; margin-top:10px;">
+            <label for="copyFallbackArea" style="display:block; font-size:12px; color:var(--muted2); margin-bottom:6px;">
+              Couldn't copy automatically — select the text below and copy manually:
+            </label>
+            <textarea id="copyFallbackArea" readonly rows="4"></textarea>
+          </div>
+
+          <div id="copyFeedback" role="status" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="wheelWrap">
+          <div class="pointer"></div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);">Wheel</div>
+              <div style="font-size:12px; color: var(--muted2); font-family: var(--font-mono);"><span id="leftCount">0</span> left</div>
+            </div>
+
+            <div class="wheelFrame" id="wheelFrame" role="img" aria-label="Spin wheel">
+              <div class="wheel" id="wheel"></div>
+            </div>
+
+            <button class="btn-primary" id="spinBtn" style="margin-top:12px; width:100%;">Spin</button>
+
+            <div id="repeatsPrompt" style="display:none; margin-top:12px;">
+              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">You've hit every attraction in this park!</div>
+              <button class="btn-secondary" id="continueRepeatsBtn">Continue with repeats allowed</button>
+            </div>
+
+            <div id="lastBox" role="status" aria-live="polite" style="display:none; margin-top:12px; background: rgba(0,0,0,.35); border:1px solid var(--stroke); border-radius:18px; padding:12px 14px;">
+              <div style="font-size:12px; color: var(--muted2); font-family: var(--font-mono);">Last spin</div>
+              <div id="lastText" style="margin-top:4px; font-weight:700;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>How to use</h2>
+            <ol style="margin:10px 0 0; padding-left:18px; color: var(--muted); line-height:1.6;">
+              <li>Pick a park.</li>
+              <li>Spin once to get your first attraction.</li>
+              <li>Add another spin for bonus distance.</li>
+              <li>Walk the total miles.</li>
+            </ol>
+          </div>
+
+          <footer>Fan-made fitness tool ✨ Not affiliated with Disney.</footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Detect the reduced-motion preference once. Used to skip the long wheel
+  // spin animation (and the artificial wait that matches it) for people who
+  // have told their OS they don't want large animated motion.
+  const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const SPIN_ANIM_MS = REDUCE_MOTION ? 50 : 2600;
+
+  // --- Option A distance model (fun + consistent) ---
+  function round2(n){ return Math.round(n*100)/100; }
+  function formatMiles(n){ return `${round2(n).toFixed(2)} mi`; }
+
+  function estimateBetween(a,b,l){
+    return round2(Math.abs(a.fromGateMiles - b.fromGateMiles) * l.meanderFactor + l.minWalk);
+  }
+
+  function buildPairwise(attractions,layout){
+    const d={};
+    for(const a of attractions){
+      d[a.id]={};
+      for(const b of attractions){
+        if(a.id!==b.id) d[a.id][b.id]=estimateBetween(a,b,layout);
+      }
+    }
+    return d;
+  }
+
+  function slug(s){
+    return s.toLowerCase()
+      .replace(/&/g,'and')
+      .replace(/[^a-z0-9]+/g,'_')
+      .replace(/^_+|_+$/g,'')
+      .slice(0,60);
+  }
+
+  function withAutoGateMiles(list, min=0.18, max=0.92){
+    const n=list.length;
+    return list.map((name, i) => {
+      const t = (n<=1) ? 0 : (i/(n-1));
+      const eased = Math.pow(t, 0.85);
+      const miles = round2(min + (max-min)*eased);
+      return { id: slug(name), name, fromGateMiles: miles };
+    });
+  }
+
+  const PARKS = [
+    {
+      resort: "Disneyland Resort",
+      park: "Disneyland Park",
+      parkId: "DL",
+      gateLabel: "Disneyland Main Gate",
+      layout:{ meanderFactor:0.85, minWalk:0.12 },
+      attractions: withAutoGateMiles([
+        "Disneyland Railroad",
+        "Main Street Vehicles",
+        "The Disney Gallery",
+        "The Disneyland Story presenting Great Moments with Mr. Lincoln",
+        "Main Street Cinema",
+        "Walt Disney's Enchanted Tiki Room",
+        "Jungle Cruise",
+        "Indiana Jones Adventure",
+        "Tarzan's Treehouse",
+        "Pirates of the Caribbean",
+        "Haunted Mansion",
+        "Disneyland Railroad (New Orleans Square Station)",
+        "The Many Adventures of Winnie the Pooh",
+        "Davy Crockett's Explorer Canoes",
+        "Star Wars: Rise of the Resistance",
+        "Millennium Falcon: Smugglers Run",
+        "Pirate's Lair on Tom Sawyer Island",
+        "Mark Twain Riverboat",
+        "Sailing Ship Columbia",
+        "Big Thunder Mountain Railroad",
+        "\"it's a small world\"",
+        "Peter Pan's Flight",
+        "Mr. Toad's Wild Ride",
+        "Alice in Wonderland",
+        "Dumbo the Flying Elephant",
+        "King Arthur Carrousel",
+        "Casey Jr. Circus Train",
+        "Pinocchio's Daring Journey",
+        "Snow White's Enchanted Wish",
+        "Sleeping Beauty Castle Walkthrough",
+        "Mad Tea Party",
+        "Storybook Land Canal Boats",
+        "Matterhorn Bobsleds",
+        "Fantasyland Theatre",
+        "Mickey & Minnie's Runaway Railway",
+        "Roger Rabbit's Car Toon Spin",
+        "Goofy's How-to-Play Yard",
+        "Donald's Duck Pond",
+        "Chip 'n' Dale's GADGETcoaster",
+        "Mickey's House",
+        "Minnie's House",
+        "Finding Nemo Submarine Voyage",
+        "Disneyland Monorail",
+        "Autopia",
+        "Disneyland Railroad (Tomorrowland Station)",
+        "Space Mountain",
+        "Star Tours – The Adventures Continue",
+        "Astro Orbiter",
+        "Buzz Lightyear Astro Blasters"
+      ])
+    },
+    {
+      resort: "Disneyland Resort",
+      park: "Disney California Adventure",
+      parkId: "DCA",
+      gateLabel: "DCA Main Entrance",
+      layout:{ meanderFactor:0.80, minWalk:0.10 },
+      attractions: withAutoGateMiles([
+        "Monsters, Inc. Mike & Sulley to the Rescue!",
+        "Mickey's PhilharMagic",
+        "Disney Junior Dance Party!",
+        "Animation Academy",
+        "Turtle Talk with Crush",
+        "Guardians of the Galaxy – Mission: BREAKOUT!",
+        "WEB SLINGERS: A Spider-Man Adventure",
+        "Radiator Springs Racers",
+        "Luigi's Rollickin' Roadsters",
+        "Mater's Junkyard Jamboree",
+        "Incredicoaster",
+        "Toy Story Midway Mania!",
+        "Pixar Pal-A-Round",
+        "Jessie's Critter Carousel",
+        "Inside Out Emotional Whirlwind",
+        "Golden Zephyr",
+        "Goofy's Sky School",
+        "Silly Symphony Swings",
+        "Jumpin' Jellyfish",
+        "The Little Mermaid ~ Ariel's Undersea Adventure",
+        "Soarin' Around the World",
+        "Grizzly River Run",
+        "Redwood Creek Challenge Trail",
+        "World of Color – ONE"
+      ])
+    },
+    {
+      resort: "Walt Disney World",
+      park: "Magic Kingdom",
+      parkId: "MK",
+      gateLabel: "Main Entrance",
+      layout:{ meanderFactor:0.95, minWalk:0.14 },
+      attractions: withAutoGateMiles([
+        "Walt Disney World Railroad",
+        "Main Street Vehicles",
+        "Swiss Family Treehouse",
+        "The Magic Carpets of Aladdin",
+        "Walt Disney's Enchanted Tiki Room",
+        "Jungle Cruise",
+        "Pirates of the Caribbean",
+        "Big Thunder Mountain Railroad",
+        "Country Bear Musical Jamboree",
+        "Tom Sawyer Island",
+        "Tiana's Bayou Adventure",
+        "The Hall of Presidents",
+        "Haunted Mansion",
+        "\"it's a small world\"",
+        "Peter Pan's Flight",
+        "Prince Charming Regal Carrousel",
+        "Mickey's PhilharMagic",
+        "Under the Sea ~ Journey of the Little Mermaid",
+        "The Many Adventures of Winnie the Pooh",
+        "Seven Dwarfs Mine Train",
+        "Enchanted Tales with Belle",
+        "Dumbo the Flying Elephant",
+        "Mad Tea Party",
+        "The Barnstormer",
+        "TRON Lightcycle / Run",
+        "Tomorrowland Speedway",
+        "Space Mountain",
+        "Astro Orbiter",
+        "Tomorrowland Transit Authority PeopleMover",
+        "Walt Disney's Carousel of Progress",
+        "Buzz Lightyear's Space Ranger Spin",
+        "Monsters, Inc. Laugh Floor"
+      ])
+    },
+    {
+      resort: "Walt Disney World",
+      park: "EPCOT",
+      parkId: "EPCOT",
+      gateLabel: "Main Entrance",
+      layout:{ meanderFactor:1.05, minWalk:0.18 },
+      attractions: withAutoGateMiles([
+        "Spaceship Earth",
+        "Journey Into Imagination With Figment",
+        "Disney & Pixar Short Film Festival",
+        "Guardians of the Galaxy: Cosmic Rewind",
+        "Mission: SPACE",
+        "Test Track",
+        "Journey of Water, Inspired by Moana",
+        "The Land (Walkthrough Pavilion)",
+        "Soarin'",
+        "Living with the Land",
+        "Awesome Planet",
+        "The Seas with Nemo & Friends",
+        "Turtle Talk With Crush",
+        "SeaBase Aquarium",
+        "Gran Fiesta Tour Starring The Three Caballeros",
+        "Frozen Ever After",
+        "Remy's Ratatouille Adventure",
+        "Reflections of China",
+        "Canada Far and Wide in Circle-Vision 360"
+      ])
+    },
+    {
+      resort: "Walt Disney World",
+      park: "Disney's Hollywood Studios",
+      parkId: "DHS",
+      gateLabel: "Main Entrance",
+      layout:{ meanderFactor:0.98, minWalk:0.16 },
+      attractions: withAutoGateMiles([
+        "Mickey & Minnie's Runaway Railway",
+        "The Twilight Zone Tower of Terror",
+        "Rock 'n' Roller Coaster Starring Aerosmith",
+        "Toy Story Mania!",
+        "Star Tours – The Adventures Continue",
+        "Millennium Falcon: Smugglers Run",
+        "Star Wars: Rise of the Resistance",
+        "Slinky Dog Dash",
+        "Alien Swirling Saucers",
+        "The Muppets",
+        "Indiana Jones Epic Stunt Spectacular!",
+        "For the First Time in Forever: A Frozen Sing-Along Celebration",
+        "Beauty and the Beast – Live on Stage"
+      ])
+    },
+    {
+      resort: "Walt Disney World",
+      park: "Disney's Animal Kingdom",
+      parkId: "AK",
+      gateLabel: "Main Entrance",
+      layout:{ meanderFactor:1.00, minWalk:0.16 },
+      attractions: withAutoGateMiles([
+        "It's Tough to be a Bug!",
+        "Kilimanjaro Safaris",
+        "Gorilla Falls Exploration Trail",
+        "Maharajah Jungle Trek",
+        "Expedition Everest – Legend of the Forbidden Mountain",
+        "Kali River Rapids",
+        "DINOSAUR",
+        "TriceraTop Spin",
+        "Avatar Flight of Passage",
+        "Na'vi River Journey",
+        "Festival of the Lion King",
+        "Finding Nemo: The Big Blue... and Beyond!",
+        "Feathered Friends in Flight!"
+      ])
+    }
+  ];
+
+  PARKS.forEach(p=>p.pairwise = buildPairwise(p.attractions, p.layout));
+
+  // --- App State ---
+  const state = {
+    selectedResort:null,
+    selectedParkId:null,
+    used:new Set(),
+    route:[],
+    spinning:false,
+    angle:0,
+    spinToken:0,
+    allowRepeats:false,
+    target:3, // default daily goal, in miles; user-editable via the goal input
+    dailyMiles:0 // miles carried over from parks visited earlier today; the current
+                  // park's route total is added on top of this for goal tracking, so
+                  // switching parks doesn't erase progress toward the day's goal
+  };
+
+  // --- DOM ---
+  const resortSelect=document.getElementById('resortSelect');
+  const parkSelect=document.getElementById('parkSelect');
+  const gateLabelEl=document.getElementById('gateLabel');
+  const spinBtn=document.getElementById('spinBtn');
+  const addSpinBtn=document.getElementById('addSpinBtn');
+  const resetBtn=document.getElementById('resetBtn');
+  const wheelEl=document.getElementById('wheel');
+  const wheelFrameEl=document.getElementById('wheelFrame');
+  const leftCountEl=document.getElementById('leftCount');
+  const routeListEl=document.getElementById('routeList');
+  const routeEmptyEl=document.getElementById('routeEmpty');
+  const totalBoxEl=document.getElementById('totalBox');
+  const totalMilesEl=document.getElementById('totalMiles');
+  const stopCountEl=document.getElementById('stopCount');
+  const lastBox=document.getElementById('lastBox');
+  const lastText=document.getElementById('lastText');
+  const routeActionsEl=document.getElementById('routeActions');
+  const undoBtn=document.getElementById('undoBtn');
+  const copyBtn=document.getElementById('copyBtn');
+  const copyFallbackWrap=document.getElementById('copyFallbackWrap');
+  const copyFallbackArea=document.getElementById('copyFallbackArea');
+  const copyFeedbackEl=document.getElementById('copyFeedback');
+  const repeatsPromptEl=document.getElementById('repeatsPrompt');
+  const continueRepeatsBtn=document.getElementById('continueRepeatsBtn');
+  const goalTargetInput=document.getElementById('goalTarget');
+  const goalProgressEl=document.getElementById('goalProgress');
+  const footTrailEl=document.getElementById('footTrail');
+  const stubIconEl=document.getElementById('stubIcon');
+  const stubNumberEl=document.getElementById('stubNumber');
+
+  let resetArmed=false;
+  let resetArmTimer=null;
+  let copyFeedbackTimer=null;
+
+  function resorts(){
+    const m=new Map();
+    for(const p of PARKS){
+      if(!m.has(p.resort)) m.set(p.resort, []);
+      m.get(p.resort).push(p);
+    }
+    return [...m.entries()].map(([resort,parks])=>({resort,parks}));
+  }
+
+  function currentPark(){
+    return PARKS.find(p=>p.parkId===state.selectedParkId) || PARKS[0];
+  }
+
+  // Returns the pool of attractions the wheel can currently land on.
+  // Normally: everything not yet used this session.
+  // In "repeats allowed" mode (once a park is fully exhausted): everything
+  // except the most recent stop, so we never try to walk "zero miles" to
+  // the exact same attraction twice in a row. If the park only has a single
+  // attraction total, excluding the last stop would leave nothing to spin,
+  // so we fall back to allowing it (a repeat of itself, 0 miles) rather than
+  // permanently locking the wheel.
+  function available(){
+    const all=currentPark().attractions;
+    if(!state.allowRepeats){
+      return all.filter(a=>!state.used.has(a.id));
+    }
+    if(all.length<=1){
+      return all;
+    }
+    const lastId = state.route.length ? state.route[state.route.length-1].attraction.id : null;
+    return all.filter(a=>a.id!==lastId);
+  }
+
+  function totalMiles(){
+    return round2(state.route.reduce((s,r)=>s+r.milesAdded,0));
+  }
+
+  // Miles walked today across every park, not just the one currently selected.
+  // Used for the goal ticket; totalMiles() above stays park-scoped for the
+  // "Your route" card, which only ever lists the current park's stops.
+  function dailyTotalMiles(){
+    return round2(state.dailyMiles + totalMiles());
+  }
+
+  // Per-park visual identity. Colors are drawn from each land's own material
+  // world (rooftops, marquees, chrome, foliage) rather than a generic
+  // tech-app blue/purple/pink gradient, and pair with a small emoji "stamp"
+  // used on the ticket stub.
+  const themes={
+    DL:   { a:'#c96a3e', b:'#3c6e71', c:'#e3b23c', d:'#8a5a44', icon:'🎠' },
+    DCA:  { a:'#e2711d', b:'#ffcf56', c:'#c0392b', d:'#2f6690', icon:'🎢' },
+    MK:   { a:'#7c5295', b:'#d88c9a', c:'#3f6b91', d:'#e3b23c', icon:'🏰' },
+    EPCOT:{ a:'#2f7ea6', b:'#8fb8b3', c:'#c65b1f', d:'#3f6b3f', icon:'🌐' },
+    DHS:  { a:'#f2b134', b:'#8c2f39', c:'#4a4a52', d:'#c96a3e', icon:'🎬' },
+    AK:   { a:'#3f6b3f', b:'#a86b3f', c:'#c9a227', d:'#2f6690', icon:'🌿' },
+  };
+
+  function setTheme(parkId){
+    const t=themes[parkId]||themes.DL;
+    const r=document.documentElement.style;
+    r.setProperty('--a',t.a); r.setProperty('--b',t.b); r.setProperty('--c',t.c); r.setProperty('--d',t.d);
+    if(stubIconEl) stubIconEl.textContent=t.icon;
+  }
+
+  function renderSelects(){
+    const r=resorts();
+    if(!state.selectedResort) state.selectedResort=r[0].resort;
+    resortSelect.innerHTML=r.map(x=>`<option>${x.resort}</option>`).join('');
+    resortSelect.value=state.selectedResort;
+
+    const parksForResort=r.find(x=>x.resort===state.selectedResort).parks;
+    if(!state.selectedParkId) state.selectedParkId=parksForResort[0].parkId;
+
+    parkSelect.innerHTML=parksForResort.map(p=>`<option value="${p.parkId}">${p.park}</option>`).join('');
+    parkSelect.value=state.selectedParkId;
+    gateLabelEl.textContent=currentPark().gateLabel;
+    setTheme(state.selectedParkId);
+  }
+
+  function renderWheel(){
+    const items=available();
+    leftCountEl.textContent=items.length;
+    wheelFrameEl.setAttribute('aria-label', `Spin wheel with ${items.length} attraction${items.length===1?'':'s'} remaining`);
+
+    if(items.length===0){
+      wheelEl.innerHTML='';
+      spinBtn.disabled=true;
+      spinBtn.textContent='No attractions left';
+      repeatsPromptEl.style.display = state.allowRepeats ? 'none' : 'block';
+      return;
+    }
+
+    repeatsPromptEl.style.display='none';
+    spinBtn.disabled=state.spinning;
+    spinBtn.textContent=state.route.length===0 ? 'Spin for first stop' : 'Spin for next stop';
+
+    const slices=items.length;
+    const sliceFills=['var(--a)','var(--b)','var(--c)','var(--d)'];
+
+    // A single slice can't be drawn as an arc (its start and end angles land
+    // on the same point on the circle, producing a degenerate/invisible SVG
+    // path), so render it as a plain full circle instead.
+    let paths='';
+    if(slices===1){
+      paths=`<circle cx="50" cy="50" r="49" fill="${sliceFills[0]}" fill-opacity=".78" stroke="rgba(0,0,0,.22)" stroke-width=".4"/>`;
+    }else{
+      for(let i=0;i<slices;i++){
+        const start=(i*2*Math.PI)/slices;
+        const end=((i+1)*2*Math.PI)/slices;
+        const x1=50+49*Math.cos(start), y1=50+49*Math.sin(start);
+        const x2=50+49*Math.cos(end), y2=50+49*Math.sin(end);
+        const large=(end-start)>Math.PI?1:0;
+        const d=`M 50 50 L ${x1} ${y1} A 49 49 0 ${large} 1 ${x2} ${y2} Z`;
+        paths+=`<path d="${d}" fill="${sliceFills[i%sliceFills.length]}" fill-opacity=".78" stroke="rgba(0,0,0,.22)" stroke-width=".4"/>`;
+      }
+    }
+
+    wheelEl.innerHTML=`<svg viewBox="0 0 100 100" width="100%" height="100%">${paths}<circle cx="50" cy="50" r="6" fill="#000"/></svg>`;
+    wheelEl.style.transform=`rotate(${state.angle}deg)`;
+  }
+
+  function renderRoute(){
+    stopCountEl.textContent=state.route.length;
+
+    if(state.route.length===0){
+      routeEmptyEl.style.display='block';
+      routeListEl.style.display='none';
+      totalBoxEl.style.display='none';
+      routeActionsEl.style.display='none';
+    }else{
+      routeEmptyEl.style.display='none';
+      routeListEl.style.display='grid';
+      totalBoxEl.style.display='block';
+      routeActionsEl.style.display='flex';
+      routeListEl.innerHTML=state.route.map((r,i)=>`
+        <li class="routeItem">
+          <div class="k">Stop ${i+1}</div>
+          <div class="v">${r.attraction.name}</div>
+          <div class="m">+ ${formatMiles(r.milesAdded)}</div>
+        </li>
+      `).join('');
+    }
+
+    const t=totalMiles();
+    totalMilesEl.textContent=formatMiles(t);
+
+    addSpinBtn.disabled=!(state.route.length>=1 && available().length>=1);
+    undoBtn.disabled = state.spinning || state.route.length===0;
+    copyBtn.disabled = state.route.length===0;
+  }
+
+  function renderGoal(){
+    const t=dailyTotalMiles();
+    const target = state.target>0 ? state.target : 0;
+
+    if(target>0){
+      goalProgressEl.textContent = `${formatMiles(t)} / ${formatMiles(target)}`;
+      const pct = Math.min(1, t/target);
+
+      // Footstep trail: a walking-themed stand-in for a plain progress bar.
+      const totalSteps=14;
+      const filled=Math.round(pct*totalSteps);
+      let html='';
+      for(let i=0;i<totalSteps;i++){
+        const cls = i<filled ? 'footStep filled' : 'footStep';
+        const rot = (i%2===0) ? -12 : 12;
+        html += `<span class="${cls}" style="transform:rotate(${rot}deg)">👣</span>`;
+      }
+      footTrailEl.innerHTML=html;
+    }else{
+      // No goal set - there's nothing meaningful to show as a percentage,
+      // so report the plain total instead of a trail that would otherwise
+      // always render as 0% filled regardless of how far you've actually walked.
+      goalProgressEl.textContent = `${formatMiles(t)} walked`;
+      footTrailEl.innerHTML='';
+    }
+
+    if(stubNumberEl){
+      stubNumberEl.textContent = `${state.selectedParkId}-${String(state.route.length).padStart(3,'0')}`;
+    }
+  }
+
+  function renderLast(text){
+    if(text){
+      lastBox.style.display='block';
+      lastText.textContent=text;
+    }else{
+      lastBox.style.display='none';
+    }
+  }
+
+  function renderAll(){
+    renderSelects();
+    renderWheel();
+    renderRoute();
+    renderGoal();
+    schedulePersist();
+  }
+
+  function spin(){
+    const items=available();
+    if(state.spinning || items.length===0) return;
+
+    const chosen=items[Math.floor(Math.random()*items.length)];
+    const idx=items.findIndex(x=>x.id===chosen.id);
+    const parkAtSpinTime=currentPark(); // lock in the park this spin belongs to
+
+    const slice=360/items.length;
+    const target=270-(idx*slice+slice/2);
+    const next=state.angle+6*360+(target-(state.angle%360));
+
+    state.spinning=true;
+    state.angle=next;
+    wheelEl.style.transform=`rotate(${next}deg)`;
+
+    // Immediate visual feedback that a spin is in progress
+    // (previously the buttons didn't disable/update until the timeout fired).
+    spinBtn.disabled=true;
+    spinBtn.textContent='Spinning…';
+    addSpinBtn.disabled=true;
+    undoBtn.disabled=true;
+
+    // Snapshot a token so a Reset (or park/resort change) that happens
+    // mid-animation can invalidate this spin's eventual result.
+    const mySpinToken = ++state.spinToken;
+
+    setTimeout(()=>{
+      // If the user reset or switched park/resort while this spin was
+      // still animating, silently drop this stale result instead of
+      // applying it to the (now different) state/park.
+      if(mySpinToken !== state.spinToken){
+        return;
+      }
+
+      state.spinning=false;
+      const wasFirstOfThisChain = state.route.length===0;
+      const isRepeatPick = state.used.has(chosen.id);
+      state.used.add(chosen.id);
+      const park=parkAtSpinTime;
+
+      if(wasFirstOfThisChain){
+        state.route.push({attraction:chosen, milesAdded:chosen.fromGateMiles});
+        renderLast(`${chosen.name} • ${formatMiles(chosen.fromGateMiles)} from entrance`);
+      }else{
+        const last=state.route[state.route.length-1].attraction;
+        // pairwise never stores a self-distance (a.id === b.id is skipped when the
+        // table is built), so a same-attraction repeat - only possible in the
+        // single-attraction-park fallback - is treated as 0 miles rather than
+        // looking up an undefined value and poisoning the running total with NaN.
+        const miles=(last.id===chosen.id) ? 0 : park.pairwise[last.id][chosen.id];
+        state.route.push({attraction:chosen, milesAdded:miles});
+        renderLast(`${chosen.name}${isRepeatPick ? ' (revisit)' : ''} • ${formatMiles(miles)} from ${last.name}`);
+      }
+
+      renderAll();
+    }, SPIN_ANIM_MS);
+  }
+
+  function undo(){
+    if(state.spinning || state.route.length===0) return;
+    const removed = state.route.pop();
+    // Only free the attraction back up if it isn't still used earlier in the route
+    // (relevant once "repeats allowed" mode lets the same attraction appear twice).
+    const stillUsedElsewhere = state.route.some(r=>r.attraction.id===removed.attraction.id);
+    if(!stillUsedElsewhere){
+      state.used.delete(removed.attraction.id);
+    }
+    if(state.route.length>0){
+      const prev=state.route[state.route.length-1];
+      renderLast(`${prev.attraction.name} • ${formatMiles(prev.milesAdded)} ${state.route.length===1 ? 'from entrance' : 'from previous stop'}`);
+    }else{
+      renderLast(null);
+    }
+    renderAll();
+  }
+
+  function continueWithRepeats(){
+    state.allowRepeats=true;
+    renderAll();
+  }
+
+  function buildRouteText(){
+    const park=currentPark();
+    if(state.route.length===0){
+      return `Disney Miles — ${park.park}\nNo stops yet — spin to start your route!`;
+    }
+    const lines=state.route.map((r,i)=>`${i+1}. ${r.attraction.name} — +${formatMiles(r.milesAdded)}`);
+    return `Disney Miles — ${park.park}\n${lines.join('\n')}\nTotal: ${formatMiles(totalMiles())}`;
+  }
+
+  function showCopyFeedback(msg){
+    copyFeedbackEl.textContent=msg;
+    copyFeedbackEl.style.display='block';
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer=setTimeout(()=>{ copyFeedbackEl.style.display='none'; }, 4000);
+  }
+
+  async function copyRoute(){
+    const text=buildRouteText();
+    let copied=false;
+    try{
+      if(navigator && navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+        copied=true;
+      }
+    }catch(err){
+      copied=false;
+    }
+
+    if(copied){
+      showCopyFeedback('Route copied to clipboard!');
+      copyFallbackWrap.style.display='none';
+    }else{
+      // Clipboard API unavailable or blocked (common in sandboxed previews) -
+      // fall back to a selectable textarea instead of failing silently.
+      copyFallbackArea.value=text;
+      copyFallbackWrap.style.display='block';
+      copyFallbackArea.focus();
+      copyFallbackArea.select();
+      showCopyFeedback('Select the text below to copy it manually.');
+    }
+  }
+
+  function reset(opts={}){
+    const carryDailyTotal = !!opts.carryDailyTotal;
+    // Switching park/resort should only forget which attractions have been
+    // spun (that's park-specific), not the miles already walked today.
+    // An explicit "Start over" means the person wants a clean slate, so it
+    // zeroes the daily total too.
+    state.dailyMiles = carryDailyTotal ? round2(state.dailyMiles + totalMiles()) : 0;
+    state.used=new Set();
+    state.route=[];
+    state.angle=0;
+    state.spinning=false;
+    state.allowRepeats=false;
+    state.spinToken=(state.spinToken||0)+1; // invalidate any in-flight spin
+    wheelEl.style.transform='rotate(0deg)';
+    renderLast(null);
+    copyFallbackWrap.style.display='none';
+    resetArmed=false;
+    clearTimeout(resetArmTimer);
+    resetBtn.textContent='Start over';
+    renderAll();
+  }
+
+  function handleResetClick(){
+    // Nothing to lose yet - just reset immediately, no need to confirm.
+    if(state.route.length===0){
+      reset();
+      return;
+    }
+    if(!resetArmed){
+      resetArmed=true;
+      resetBtn.textContent='Tap again to confirm';
+      clearTimeout(resetArmTimer);
+      resetArmTimer=setTimeout(()=>{
+        resetArmed=false;
+        resetBtn.textContent='Start over';
+      }, 4000);
+      return;
+    }
+    reset();
+  }
+
+  // --- Persistence (personal to this browser/visitor, never shared) ---
+  // Stores just enough to resume where you left off after a refresh: which
+  // park/resort was selected, which attractions have been used, the current
+  // route (by id + miles, not full objects, so it always stays in sync with
+  // the PARKS data above), the goal target, and the carried-over daily total.
+  //
+  // This file is meant to run in two different places: as a Claude artifact
+  // (where window.storage is the persistence API) and as a standalone page
+  // hosted elsewhere, e.g. GitHub Pages (where window.storage doesn't exist
+  // at all, but plain localStorage works normally). Rather than picking one
+  // and breaking in the other environment, this tries window.storage first
+  // and quietly falls back to localStorage - so the same file keeps working
+  // if you download it and host it yourself.
+  const STORAGE_KEY = 'disney_miles_session';
+  let persistTimer=null;
+
+  function hasWindowStorage(){
+    return typeof window!=='undefined' && !!window.storage && typeof window.storage.set==='function';
+  }
+
+  function hasLocalStorage(){
+    try{
+      if(typeof window==='undefined' || !window.localStorage) return false;
+      const probeKey='__disney_miles_probe__';
+      window.localStorage.setItem(probeKey,'1');
+      window.localStorage.removeItem(probeKey);
+      return true;
+    }catch(err){
+      // localStorage can throw in private-browsing modes or when disabled by policy
+      return false;
+    }
+  }
+
+  function schedulePersist(){
+    clearTimeout(persistTimer);
+    persistTimer=setTimeout(persistState, 400);
+  }
+
+  async function persistState(){
+    const payload={
+      selectedResort: state.selectedResort,
+      selectedParkId: state.selectedParkId,
+      usedIds: [...state.used],
+      route: state.route.map(r=>({ id:r.attraction.id, milesAdded:r.milesAdded })),
+      allowRepeats: state.allowRepeats,
+      target: state.target,
+      dailyMiles: state.dailyMiles
+    };
+    const json=JSON.stringify(payload);
+
+    if(hasWindowStorage()){
+      try{
+        await window.storage.set(STORAGE_KEY, json, false);
+        return;
+      }catch(err){
+        // fall through to localStorage below
+      }
+    }
+    if(hasLocalStorage()){
+      try{ window.localStorage.setItem(STORAGE_KEY, json); }catch(err){ /* best-effort only */ }
+    }
+    // If neither is available, the app still works fully - it just won't remember next visit.
+  }
+
+  async function loadPersistedState(){
+    let json=null;
+
+    if(hasWindowStorage()){
+      try{
+        const result=await window.storage.get(STORAGE_KEY, false);
+        if(result && result.value) json=result.value;
+      }catch(err){
+        // no saved session via this path - try localStorage next
+      }
+    }
+    if(json===null && hasLocalStorage()){
+      try{ json=window.localStorage.getItem(STORAGE_KEY); }catch(err){ /* ignore */ }
+    }
+    if(!json) return;
+
+    try{
+      const saved=JSON.parse(json);
+      if(!saved || typeof saved!=='object') return;
+
+      if(typeof saved.selectedResort==='string') state.selectedResort=saved.selectedResort;
+      if(typeof saved.selectedParkId==='string') state.selectedParkId=saved.selectedParkId;
+      if(typeof saved.allowRepeats==='boolean') state.allowRepeats=saved.allowRepeats;
+      if(typeof saved.target==='number' && saved.target>=0) state.target=saved.target;
+      if(typeof saved.dailyMiles==='number' && saved.dailyMiles>=0) state.dailyMiles=saved.dailyMiles;
+      if(Array.isArray(saved.usedIds)) state.used=new Set(saved.usedIds);
+
+      const park=PARKS.find(p=>p.parkId===state.selectedParkId);
+      if(park && Array.isArray(saved.route)){
+        state.route=saved.route
+          .map(r=>{
+            const attraction=park.attractions.find(a=>a.id===r.id);
+            return attraction ? { attraction, milesAdded:r.milesAdded } : null;
+          })
+          .filter(Boolean);
+      }
+    }catch(err){
+      // saved payload was malformed/unreadable - just start fresh
+    }
+  }
+
+  resortSelect.addEventListener('change',e=>{
+    state.selectedResort=e.target.value;
+    const r=resorts().find(x=>x.resort===state.selectedResort);
+    state.selectedParkId=r.parks[0].parkId;
+    reset({carryDailyTotal:true});
+  });
+
+  parkSelect.addEventListener('change',e=>{
+    state.selectedParkId=e.target.value;
+    reset({carryDailyTotal:true});
+  });
+
+  goalTargetInput.addEventListener('input', e=>{
+    let v=parseFloat(e.target.value);
+    if(isNaN(v) || v<0) v=0;
+    state.target=v;
+    renderGoal();
+    schedulePersist();
+  });
+
+  spinBtn.addEventListener('click',spin);
+  addSpinBtn.addEventListener('click',spin);
+  undoBtn.addEventListener('click',undo);
+  copyBtn.addEventListener('click',copyRoute);
+  continueRepeatsBtn.addEventListener('click',continueWithRepeats);
+  resetBtn.addEventListener('click',handleResetClick);
+
+  (async function init(){
+    await loadPersistedState();
+    goalTargetInput.value = state.target;
+    renderAll();
+  })();
+
+</script>
+</body>
+</html>
